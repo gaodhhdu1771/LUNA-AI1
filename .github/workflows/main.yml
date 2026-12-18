@@ -1,5 +1,5 @@
 
-name: Build LUNA APK from ZIP
+name: Build LUNA AI APK
 
 on:
   workflow_dispatch:
@@ -13,16 +13,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Gradle
+      - name: Install Gradle 8.9
         run: |
           curl -L https://services.gradle.org/distributions/gradle-8.9-bin.zip -o /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp
@@ -31,15 +31,36 @@ jobs:
       - name: Extract LUNA ZIP
         run: |
           unzip -q LUNA_AI_Updated_v3.zip -d source
-          test -f source/LUNA_AI_Starter/settings.gradle.kts
+          test -f source/LUNA_AI_Starter/app/build.gradle.kts
 
-      - name: Build APK
+      - name: Fix Java and Kotlin JVM Target
+        run: |
+          cd source/LUNA_AI_Starter/app
+
+          cat >> build.gradle.kts <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          EOF
+
+      - name: Build LUNA APK
         run: |
           cd source/LUNA_AI_Starter
-          gradle assembleDebug
+          gradle assembleDebug --stacktrace
 
-      - name: Upload APK
+      - name: Upload LUNA APK
         uses: actions/upload-artifact@v4
         with:
-          name: LUNA-AI-debug-apk
+          name: LUNA-AI-APK
           path: source/LUNA_AI_Starter/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
